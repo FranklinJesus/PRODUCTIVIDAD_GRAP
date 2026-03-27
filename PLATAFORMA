@@ -1,1 +1,81 @@
-1
+import streamlit as st
+import sqlite3
+import pandas as pd
+from datetime import datetime
+
+# -----------------------------
+# CONFIGURACIÓN GENERAL
+# -----------------------------
+st.set_page_config(page_title="Sistema de Productividad", layout="centered")
+
+st.title("📱 Registro de Productividad en Obra")
+
+# -----------------------------
+# BASE DE DATOS
+# -----------------------------
+conn = sqlite3.connect("obra.db", check_same_thread=False)
+cursor = conn.cursor()
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS registros (
+    fecha TEXT,
+    actividad TEXT,
+    metrado REAL,
+    trabajadores INTEGER,
+    horas REAL,
+    momento TEXT,
+    condicion TEXT,
+    responsable TEXT,
+    observacion TEXT
+)
+""")
+
+# -----------------------------
+# FORMULARIO
+# -----------------------------
+with st.form("formulario_obra"):
+
+    actividad = st.selectbox("Actividad", [
+        "Vaciado", "Encofrado", "Excavación", "Acero", "Compactación"
+    ])
+
+    metrado = st.number_input("Metrado ejecutado", min_value=0.0)
+
+    trabajadores = st.number_input("Número de trabajadores", min_value=1)
+
+    horas = st.number_input("Horas trabajadas", min_value=0.1)
+
+    momento = st.radio("Momento del registro", [
+        "Inicio", "Medio", "Fin"
+    ])
+
+    condicion = st.selectbox("Condición de trabajo", [
+        "Normal", "Lluvia", "Falta de material", "Problema de equipo", "Interferencia"
+    ])
+
+    responsable = st.text_input("Responsable")
+
+    observacion = st.text_area("Observaciones (opcional)")
+
+    submit = st.form_submit_button("Guardar registro")
+
+# -----------------------------
+# VALIDACIÓN (INGENIERÍA REAL)
+# -----------------------------
+if submit:
+    if metrado <= 0:
+        st.error("⚠️ El metrado debe ser mayor a 0")
+    elif horas <= 0:
+        st.error("⚠️ Las horas deben ser mayores a 0")
+    elif responsable == "":
+        st.error("⚠️ Debe ingresar responsable")
+    else:
+        fecha = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        cursor.execute("""
+        INSERT INTO registros VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (fecha, actividad, metrado, trabajadores, horas, momento, condicion, responsable, observacion))
+
+        conn.commit()
+
+        st.success("✅ Registro guardado correctamente")
